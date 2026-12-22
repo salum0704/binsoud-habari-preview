@@ -27,4 +27,4 @@ jobs:
       - name: Report public content by category
         run: node scripts/report-category-coverage.mjs
       - name: Check preview module syntax
-        run: node --check assets/public-json-preview.mjs && node --check assets/category-utils.mjs
+        run: node --check assets/public-json-preview.mjs && node --check assets/category-utils.mjs && node --check assets/site-parity-preview.mjs && node --check assets/article-detail-preview.mjs && node --check assets/media-pages-preview.mjs && node --check assets/home-layout-preview.mjs
