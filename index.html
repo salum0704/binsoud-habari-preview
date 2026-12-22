@@ -76,7 +76,7 @@
         const description = kind === "Video"
           ? (typeof row.description === "string" ? row.description.trim() : "")
           : (row.intro || row.description || row.excerpt || row.content || "");
-        summary.textContent = text(description || (kind === "Habari"
+        const fullDescription = text(description || (kind === "Habari"
           ? "Maelezo kamili ya habari bado hayajaongezwa kwenye preview."
           : kind === "Video"
             ? "Maelezo ya video bado hayajawekwa kwenye rekodi hii."
@@ -87,8 +87,30 @@
           descriptionLabel.style.display = "block";
           descriptionLabel.style.marginBottom = "4px";
           card.append(descriptionLabel);
+          const hasDescription = Boolean(description);
+          const previewText = hasDescription
+            ? (fullDescription.length > 190 ? fullDescription.slice(0, 190).trimEnd() + "…" : fullDescription)
+            : fullDescription;
+          summary.textContent = previewText;
+          card.append(title,summary);
+          if (hasDescription && fullDescription.length > 190) {
+            const more = document.createElement("button");
+            more.type = "button";
+            more.textContent = "Soma zaidi";
+            more.setAttribute("aria-expanded","false");
+            more.style.cssText = "border:0;background:none;color:#0757a6;font-weight:bold;padding:4px 0;cursor:pointer";
+            more.addEventListener("click", () => {
+              const expanded = more.getAttribute("aria-expanded") === "true";
+              summary.textContent = expanded ? previewText : fullDescription;
+              more.textContent = expanded ? "Soma zaidi" : "Soma kidogo";
+              more.setAttribute("aria-expanded",String(!expanded));
+            });
+            card.append(more);
+          }
+        } else {
+          summary.textContent = fullDescription;
+          card.append(title,summary);
         }
-        card.append(title,summary);
         if (kind === "Habari" && typeof row.content === "string" && row.content.trim()) {
           const more = document.createElement("details"); const toggle = document.createElement("summary"); toggle.textContent = "Soma habari nzima";
           const body = document.createElement("div"); body.className = "article-body";
