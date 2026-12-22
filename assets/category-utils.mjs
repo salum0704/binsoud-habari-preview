@@ -52,3 +52,7 @@ export function categoryMatches(row, selected, collection) {
     .filter(Boolean);
   return tokens.some(token => (ALIASES.get(token) || token) === selected);
 }
+
+export function isPubliclyPublished(row = {}) {
+  return row?.isPublished !== false && row?.published !== false;
+}
