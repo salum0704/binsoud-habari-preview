@@ -1,0 +1,12 @@
+[
+  {
+    "id": "sample-audio-hosted-file",
+    "title": "Audio ya majaribio",
+    "category": "Kitaifa",
+    "author": "BINSOUD HABARI",
+    "description": "Rekodi ya mfano ya kujaribu usomaji wa collection ya audio. Faili inatoka kwenye public hosting iliyopo.",
+    "audioUrl": "https://salum0704.github.io/binsoud-habari/audio/habari.mp3",
+    "image": "https://salum0704.github.io/binsoud-habari/images/biashara.jpg",
+    "mediaStatus": "public-url"
+  }
+]
