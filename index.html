@@ -73,8 +73,21 @@
         const title = document.createElement("h3");
         title.textContent = text(row.title || row.headline || row.name || "Bila kichwa");
         const summary = document.createElement("p"); summary.className = "summary";
-        const description = row.intro || row.description || row.excerpt || row.content || "";
-        summary.textContent = text(description || (kind === "Habari" ? "Maelezo kamili ya habari bado hayajaongezwa kwenye preview." : "Hakuna maelezo ya ziada."));
+        const description = kind === "Video"
+          ? (typeof row.description === "string" ? row.description.trim() : "")
+          : (row.intro || row.description || row.excerpt || row.content || "");
+        summary.textContent = text(description || (kind === "Habari"
+          ? "Maelezo kamili ya habari bado hayajaongezwa kwenye preview."
+          : kind === "Video"
+            ? "Maelezo ya video bado hayajawekwa kwenye rekodi hii."
+            : "Hakuna maelezo ya ziada."));
+        if (kind === "Video") {
+          const descriptionLabel = document.createElement("strong");
+          descriptionLabel.textContent = "Maelezo ya video";
+          descriptionLabel.style.display = "block";
+          descriptionLabel.style.marginBottom = "4px";
+          card.append(descriptionLabel);
+        }
         card.append(title,summary);
         if (kind === "Habari" && typeof row.content === "string" && row.content.trim()) {
           const more = document.createElement("details"); const toggle = document.createElement("summary"); toggle.textContent = "Soma habari nzima";
