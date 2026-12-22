@@ -58,7 +58,7 @@
         const author = document.createElement("p"); author.className = "muted"; author.textContent = text(row.author || "");
         const player = document.createElement("audio"); player.controls = true; player.preload = "none";
         const source = typeof row.audioUrl === "string" ? row.audioUrl : "";
-        if (/^https:\\/\\//i.test(source)) { player.src = source; }
+        if (source.trim().toLowerCase().startsWith("https://")) { player.src = source.trim(); }
         else { const note = document.createElement("p"); note.className = "muted"; note.textContent = "Faili ya audio inahitaji URL kamili ya umma; njia ya ndani haitachezwa."; card.append(note); }
         card.append(label,title,author);
         if (player.src) card.append(player);
