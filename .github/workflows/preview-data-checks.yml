@@ -22,5 +22,7 @@ jobs:
           node-version: 20
       - name: Validate preview JSON records
         run: node scripts/validate-preview-data.mjs
-      - name: Check preview reader syntax
-        run: node --check assets/public-json-preview.mjs
+      - name: Test category matching parity
+        run: node --test scripts/category-utils.test.mjs
+      - name: Check preview module syntax
+        run: node --check assets/public-json-preview.mjs && node --check assets/category-utils.mjs
