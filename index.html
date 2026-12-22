@@ -24,6 +24,7 @@
     details{margin-top:12px}details summary{cursor:pointer;color:#0757a6;font-weight:bold}
     audio{display:block;width:100%;margin-top:12px}
     .play-note{margin:8px 0 0}.sample-id{margin-bottom:0}
+    .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:18px 0}.filters input,.filters select{width:100%;min-width:0;padding:12px;border:1px solid #bdcbd9;border-radius:9px;background:#fff;font:inherit}.filters label{display:block;font-size:13px;font-weight:bold;color:#34465a}.filters label span{display:block;margin-bottom:6px}.filter-count{margin:0 0 12px;color:#65758a;font-size:13px}@media(max-width:600px){.filters{grid-template-columns:1fr}}
     footer{margin:28px 0 8px;color:#65758a;font-size:13px}
     @media(max-width:600px){.wrap{padding:12px}header{padding:18px}.card{padding:14px}}
   </style>
@@ -33,6 +34,7 @@
     <header><h1>BINSOUD HABARI</h1><p>Muonekano wa majaribio wa habari, video na audio kutoka JSON</p></header>
     <div class="notice"><strong>UKURASA WA MAJARIBIO TU.</strong> Baadhi ya rekodi ni data halisi iliyosafishwa; ukurasa huu ni preview tofauti. Huu hauunganishwi na Firestore na hauathiri tovuti kuu.</div>
     <p id="status" role="status">Inapakia data ya mfano…</p><p class="meta" id="meta"></p>
+    <div class="filters" role="search" aria-label="Tafuta na chuja maudhui"><label><span>Tafuta habari, video au audio</span><input id="searchInput" type="search" placeholder="Andika kichwa cha maudhui…" autocomplete="off"></label><label><span>Chagua kategoria</span><select id="categoryFilter"><option value="">Kategoria zote</option></select></label></div><p class="filter-count" id="filterCount" aria-live="polite"></p>
     <h2>Habari na makala</h2><section class="grid" id="articles"></section>
     <h2>Video</h2><section class="grid" id="videos"></section>
     <h2>Audio</h2><section class="grid" id="audio"></section>
@@ -125,12 +127,23 @@
         root.append(card);
       }
     }
-    try {
-      const [articles,videos,audio] = await Promise.all([reader.load("articles"),reader.load("videos"),reader.load("audio")]);
-      render("articles",articles.rows,"Habari"); render("videos",videos.rows,"Video");
+    function filterRows(rows) {
+      const query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("sw");
+      const category = document.getElementById("categoryFilter").value;
+      return rows.filter(row => {
+        const title = text(row.title || row.headline || row.name).toLocaleLowerCase("sw");
+        const rowCategory = text(row.category);
+        return (!query || title.includes(query)) && (!category || rowCategory === category);
+      });
+    }
+    function renderAudio(rows) {
       const audioRoot = document.getElementById("audio"); audioRoot.replaceChildren();
-      if (!audio.rows.length) audioRoot.innerHTML = '<p class="empty">Bado hakuna rekodi za kuonyesha.</p>';
-      for (const row of audio.rows) {
+      const visibleRows = filterRows(rows);
+      if (!visibleRows.length) {
+        const empty=document.createElement("p"); empty.className="empty";
+        empty.textContent="Hakuna audio inayolingana na utafutaji huu."; audioRoot.append(empty); return;
+      }
+      for (const row of visibleRows) {
         const card = document.createElement("article"); card.className = "card";
         const label = document.createElement("p"); label.className = "kind"; label.textContent = "Audio" + (row.category ? " · " + text(row.category) : "");
         const title = document.createElement("h3"); title.textContent = text(row.title || "Audio bila kichwa");
@@ -142,10 +155,29 @@
         else { const note=document.createElement("p");note.className="muted";note.textContent="Faili ya audio inahitaji URL kamili ya umma; njia ya ndani haitachezwa.";card.append(note); }
         audioRoot.append(card);
       }
+    }
+    try {
+      const [articles,videos,audio] = await Promise.all([reader.load("articles"),reader.load("videos"),reader.load("audio")]);
+      const datasets = { articles: articles.rows, videos: videos.rows, audio: audio.rows };
+      const categories = [...new Set(Object.values(datasets).flat().map(row => text(row.category).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"sw"));
+      const categoryFilter = document.getElementById("categoryFilter");
+      for (const category of categories) { const option=document.createElement("option"); option.value=category; option.textContent=category; categoryFilter.append(option); }
+      function refreshResults() {
+        render("articles",datasets.articles,"Habari");
+        render("videos",datasets.videos,"Video");
+        renderAudio(datasets.audio);
+        const visible = Object.values(datasets).reduce((sum,rows)=>sum+filterRows(rows).length,0);
+        const total = Object.values(datasets).reduce((sum,rows)=>sum+rows.length,0);
+        document.getElementById("filterCount").textContent = "Inaonyesha "+visible+" kati ya "+total+" rekodi.";
+      }
+      document.getElementById("searchInput").addEventListener("input",refreshResults);
+      categoryFilter.addEventListener("change",refreshResults);
+      refreshResults();
       document.getElementById("meta").textContent =
         "JSON imetengenezwa: "+new Date(articles.generatedAt).toLocaleString("sw-TZ")+
         " · Habari: "+articles.rows.length+" · Video: "+videos.rows.length+" · Audio: "+audio.rows.length;
       document.getElementById("status").textContent="Mafaili ya JSON yamesomwa na kuthibitishwa.";
+
     } catch(error) { document.getElementById("status").textContent="Jaribio limesimama: "+text(error.message); }
   </script>
 </body>
