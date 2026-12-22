@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T08:50:20.889Z",
-  "source": "sanitized-real-audio-and-video-records-plus-synthetic-article-samples",
+  "generatedAt": "2026-12-22T08:52:30.083Z",
+  "source": "sanitized-real-article-video-audio-records",
   "counts": {
-    "articles": 3,
+    "articles": 1,
     "videos": 1,
     "audio": 1
   }
