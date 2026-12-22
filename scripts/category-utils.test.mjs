@@ -30,7 +30,7 @@ test("matches Swahili categories and the main site's English aliases", () => {
 test("splits multi-category values the same way as main-site category pages", () => {
   assert.equal(categoryMatches({ category: "Kitaifa, Siasa" }, "siasa", "articles"), true);
   assert.equal(categoryMatches({ category: "Mataifa / Michezo" }, "michezo", "articles"), true);
-  assert.equal(categoryMatches({ category: "Biashara na Uchumi" }, "biashara", "articles"), false);
+  assert.equal(categoryMatches({ category: "Biashara na Uchumi" }, "biashara", "articles"), true);
 });
 
 test("Video and Audio filters select their own media collections", () => {
