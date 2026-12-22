@@ -1,0 +1,7 @@
+import { createPublicJsonReader } from "./public-json-preview.mjs";
+import { isPubliclyPublished } from "./category-utils.mjs";
+const reader=createPublicJsonReader({baseUrl:new URL("../preview-data/",import.meta.url).href});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function init(){const id=new URLSearchParams(location.search).get("id");try{const data=await reader.load("articles");const row=data.rows.find(r=>String(r.id)===String(id)&&isPubliclyPublished(r));if(!row){$("article").innerHTML="<h1>Habari haipatikani</h1><p>Habari uliyochagua haipo kwenye data ya preview.</p>";return;}document.title=(row.title||"Habari")+" | BINSOUD HABARI";$("category").textContent=row.category||"HABARI";$("title").textContent=row.title||"Habari";$("meta").textContent=[row.author,row.date,row.time,row.readTime].filter(Boolean).join(" · ");const img=row.image||row.imageUrl||row.thumbnail;if(typeof img==="string"&&img.startsWith("https://")){$("image").src=img;$("image").hidden=false;}const body=String(row.content||row.body||row.article||"").trim();for(const part of body.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)){const p=document.createElement("p");p.textContent=part;$("body").append(p);}if(!body)$("body").textContent=row.intro||"Maudhui kamili hayajaongezwa.";const url=location.href;$("share").href="https://wa.me/?text="+encodeURIComponent(row.title+" "+url);}catch(e){$("article").textContent="Imeshindikana kupakia habari: "+e.message;}}
+init();
