@@ -29,7 +29,7 @@
   </main>
   <script type="module">
     import { createPublicJsonReader } from "./assets/public-json-preview.mjs";
-    const reader = createPublicJsonReader({ baseUrl: "./preview-data/" });
+    const reader = createPublicJsonReader({ baseUrl: new URL("./preview-data/", window.location.href).href });
     const text = (value) => String(value ?? "");
     function render(target, rows, kind) {
       const root = document.getElementById(target); root.replaceChildren();
