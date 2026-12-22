@@ -54,6 +54,9 @@
     const PAGE_SIZE = 6;
     const currentPages = { articles: 1, videos: 1, audio: 1 };
     function addPagination(target, total, page, onPageChange) {
+      const section = document.getElementById(target);
+      const oldNav = section.nextElementSibling;
+      if (oldNav && oldNav.classList.contains("pagination")) oldNav.remove();
       const pages = Math.ceil(total / PAGE_SIZE);
       if (pages <= 1) return;
       const nav = document.createElement("nav"); nav.className = "pagination"; nav.setAttribute("aria-label", "Kurasa za " + target);
@@ -65,7 +68,10 @@
       nav.append(previous, info, next); document.getElementById(target).after(nav);
     }
     function render(target, rows, kind, page, onPageChange) {
-      const root = document.getElementById(target); root.replaceChildren();
+      const root = document.getElementById(target);
+      const oldNav = root.nextElementSibling;
+      if (oldNav && oldNav.classList.contains("pagination")) oldNav.remove();
+      root.replaceChildren();
       const start = (page - 1) * PAGE_SIZE;
       const pageRows = rows.slice(start, start + PAGE_SIZE);
       if (!rows.length) { const empty=document.createElement("p"); empty.className="empty"; empty.textContent="Hakuna "+kind.toLocaleLowerCase("sw")+" inayolingana na utafutaji huu."; root.append(empty); return; }
@@ -153,7 +159,10 @@
       });
     }
     function renderAudio(rows, page, onPageChange) {
-      const audioRoot = document.getElementById("audio"); audioRoot.replaceChildren();
+      const audioRoot = document.getElementById("audio");
+      const oldNav = audioRoot.nextElementSibling;
+      if (oldNav && oldNav.classList.contains("pagination")) oldNav.remove();
+      audioRoot.replaceChildren();
       const start = (page - 1) * PAGE_SIZE;
       const visibleRows = rows.slice(start, start + PAGE_SIZE);
       if (!visibleRows.length) {
