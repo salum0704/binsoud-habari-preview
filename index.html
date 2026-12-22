@@ -216,7 +216,7 @@
       const homeLink = document.createElement("a"); homeLink.href="./"; homeLink.textContent="Home";
       categoryNav.append(homeLink);
       for (const item of categoryItems) {
-        const link=document.createElement("a"); link.href="?category="+encodeURIComponent(item.slug);
+        const link=document.createElement("a"); link.href=item.slug+".html";
         link.textContent=item.label; link.dataset.category=item.slug; categoryNav.append(link);
       }
       const requestedCategory = new URLSearchParams(window.location.search).get("category");
