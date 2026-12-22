@@ -20,7 +20,7 @@ const ALIASES = new Map([
 export function normalizeCategoryToken(value) {
   return String(value ?? "")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .trim()
     .toLocaleLowerCase("sw");
 }
@@ -48,7 +48,7 @@ export function categoryMatches(row, selected, collection) {
   if (selected === "audio") return collection === "audio";
 
   const tokens = getCategoryValues(row)
-    .flatMap(value => normalizeCategoryToken(value).split(/[\\s,/|]+/))
+    .flatMap(value => normalizeCategoryToken(value).split(/[\s,/|]+/))
     .filter(Boolean);
   return tokens.some(token => (ALIASES.get(token) || token) === selected);
 }
