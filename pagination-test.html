@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Majaribio ya pagination — Binsoud Habari</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:20px;color:#20242a;background:#f6f7f9}
+header{padding:18px;background:#fff;border-radius:12px;margin-bottom:18px}
+.notice{background:#fff4d6;padding:12px;border-radius:8px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+input,select,button{font:inherit;padding:9px;border:1px solid #bbc2cc;border-radius:7px;background:white}
+#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+article{background:white;border-radius:10px;padding:14px;border:1px solid #e1e5eb}
+article small{color:#5e6875}
+nav{display:flex;gap:12px;align-items:center;justify-content:center;margin:18px 0}
+button:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<header>
+<h1>Majaribio ya pagination</h1>
+<p class="notice"><strong>DATA ZA MFANO TU.</strong> Ukurasa huu ni wa majaribio; hauongezi wala kubadilisha habari, video au audio halisi za tovuti.</p>
+<p>Jaribu kutafuta, kuchagua kategoria na kuvinjari kurasa. Kila ukurasa una rekodi 6.</p>
+</header>
+<div class="controls">
+<label>Tafuta kichwa <input id="search" type="search" placeholder="Andika neno..."></label>
+<label>Kategoria <select id="category"><option value="">Zote</option><option>Kitaifa</option><option>Biashara</option></select></label>
+</div>
+<p id="count" aria-live="polite"></p>
+<section id="items" aria-live="polite"></section>
+<nav aria-label="Pagination">
+<button id="prev" type="button">Iliyotangulia</button>
+<span id="page"></span>
+<button id="next" type="button">Inayofuata</button>
+</nav>
+<script>
+const PAGE_SIZE=6;
+const sample=Array.from({length:14},(_,i)=>({
+ title:'Rekodi ya mfano '+(i+1)+' — '+(['Maendeleo ya huduma','Taarifa za biashara','Habari za jamii'][i%3]),
+ category:i%2?'Biashara':'Kitaifa'
+}));
+let currentPage=1;
+const search=document.querySelector('#search'), category=document.querySelector('#category');
+const items=document.querySelector('#items'), count=document.querySelector('#count'), page=document.querySelector('#page');
+const prev=document.querySelector('#prev'), next=document.querySelector('#next');
+function render(){
+ const q=search.value.trim().toLocaleLowerCase('sw');
+ const filtered=sample.filter(x=>x.title.toLocaleLowerCase('sw').includes(q)&&(!category.value||x.category===category.value));
+ const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+ currentPage=Math.min(currentPage,pages);
+ const visible=filtered.slice((currentPage-1)*PAGE_SIZE,currentPage*PAGE_SIZE);
+ items.replaceChildren();
+ visible.forEach(x=>{const card=document.createElement('article');const h=document.createElement('h2');h.textContent=x.title;const meta=document.createElement('small');meta.textContent=x.category+' · DATA YA MFANO';card.append(h,meta);items.append(card);});
+ count.textContent='Rekodi '+filtered.length+' · Zinazoonekana '+visible.length;
+ page.textContent='Ukurasa '+currentPage+' wa '+pages;
+ prev.disabled=currentPage===1;next.disabled=currentPage===pages;
+}
+search.addEventListener('input',()=>{currentPage=1;render();});
+category.addEventListener('change',()=>{currentPage=1;render();});
+prev.addEventListener('click',()=>{if(currentPage>1){currentPage--;render();}});
+next.addEventListener('click',()=>{currentPage++;render();});
+render();
+</script>
+</body>
+</html>
