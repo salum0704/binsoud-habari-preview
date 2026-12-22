@@ -52,8 +52,9 @@
       card.append(image);
     }
     function render(target, rows, kind) {
+      rows = filterRows(rows);
       const root = document.getElementById(target); root.replaceChildren();
-      if (!rows.length) { root.innerHTML = '<p class="empty">Bado hakuna rekodi za kuonyesha.</p>'; return; }
+      if (!rows.length) { const empty=document.createElement("p"); empty.className="empty"; empty.textContent="Hakuna "+kind.toLocaleLowerCase("sw")+" inayolingana na utafutaji huu."; root.append(empty); return; }
       for (const row of rows) {
         const card = document.createElement("article"); card.className = "card";
         const label = document.createElement("p"); label.className = "kind";
