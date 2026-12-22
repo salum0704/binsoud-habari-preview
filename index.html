@@ -47,6 +47,14 @@
     import { categoryMatches, getCategoryText, isPubliclyPublished } from "./assets/category-utils.mjs";
     const reader = createPublicJsonReader({ baseUrl: new URL("./preview-data/", window.location.href).href });
     const text = (value) => String(value ?? "");
+    function emptyMessage(kind) {
+      const selected = document.getElementById("categoryFilter");
+      const category = selected?.value ? selected.selectedOptions[0]?.textContent : "";
+      const query = document.getElementById("searchInput")?.value.trim();
+      if (category) return "Bado hakuna " + kind.toLocaleLowerCase("sw") + " zilizowekwa kwenye kategoria ya " + category + ". Maudhui yataonekana yakiongezwa kwenye data ya preview.";
+      if (query) return "Hakuna " + kind.toLocaleLowerCase("sw") + " inayolingana na utafutaji huu.";
+      return "Bado hakuna " + kind.toLocaleLowerCase("sw") + " zilizowekwa hapa.";
+    }
     function addImage(card, imageUrl, alt) {
       if (!imageUrl || !imageUrl.toLowerCase().startsWith("https://")) return;
       const image = document.createElement("img");
@@ -77,7 +85,7 @@
       root.replaceChildren();
       const start = (page - 1) * PAGE_SIZE;
       const pageRows = rows.slice(start, start + PAGE_SIZE);
-      if (!rows.length) { const empty=document.createElement("p"); empty.className="empty"; empty.textContent="Hakuna "+kind.toLocaleLowerCase("sw")+" inayolingana na utafutaji huu."; root.append(empty); return; }
+      if (!rows.length) { const empty=document.createElement("p"); empty.className="empty"; empty.textContent=emptyMessage(kind); root.append(empty); return; }
       for (const row of pageRows) {
         const card = document.createElement("article"); card.className = "card";
         const label = document.createElement("p"); label.className = "kind";
@@ -170,7 +178,7 @@
       const visibleRows = rows.slice(start, start + PAGE_SIZE);
       if (!visibleRows.length) {
         const empty=document.createElement("p"); empty.className="empty";
-        empty.textContent="Hakuna audio inayolingana na utafutaji huu."; audioRoot.append(empty); return;
+        empty.textContent=emptyMessage("Audio"); audioRoot.append(empty); return;
       }
       for (const row of visibleRows) {
         const card = document.createElement("article"); card.className = "card";
@@ -191,13 +199,13 @@
       const datasets = { articles: articles.rows, videos: videos.rows, audio: audio.rows };
       const categoryItems = [
         {slug:"kitaifa",label:"Kitaifa",description:"Habari za kitaifa."},
-        {slug:"kimataifa",label:"Mataifa",description:"Habari kutoka mataifa mbalimbali."},
+        {slug:"kimataifa",label:"Kimataifa",description:"Habari kutoka mataifa mbalimbali."},
         {slug:"dini",label:"Dini",description:"Habari na taarifa za dini."},
         {slug:"michezo",label:"Michezo",description:"Habari za michezo."},
         {slug:"mazingira",label:"Mazingira",description:"Habari za mazingira na uhifadhi."},
         {slug:"burudani",label:"Burudani",description:"Habari za burudani na sanaa."},
         {slug:"siasa",label:"Siasa",description:"Habari za siasa na uongozi."},
-        {slug:"biashara",label:"Uchumi",description:"Habari za biashara na uchumi."},
+        {slug:"biashara",label:"Biashara",description:"Habari za biashara na uchumi."},
         {slug:"makala",label:"Makala",description:"Makala na uchambuzi."},
         {slug:"video",label:"Video",description:"Video za habari."},
         {slug:"audio",label:"Audio",description:"Habari za kusikiliza."}
