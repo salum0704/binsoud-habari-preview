@@ -39,7 +39,25 @@
         const label = document.createElement("p"); label.className = "kind";
         label.textContent = kind + (row.category ? " · " + text(row.category) : "");
         const imageUrl = typeof row.image === "string" ? row.image : (typeof row.imageUrl === "string" ? row.imageUrl : (typeof row.thumbnail === "string" ? row.thumbnail : ""));
-        if (imageUrl.startsWith("https://")) {
+        if (kind === "Video") {
+          const videoUrl = typeof row.videoUrl === "string" ? row.videoUrl.trim() : "";
+          if (videoUrl.toLowerCase().startsWith("https://")) {
+            const player = document.createElement("video");
+            player.controls = true; player.preload = "metadata"; player.playsInline = true;
+            if (imageUrl.toLowerCase().startsWith("https://")) player.poster = imageUrl;
+            player.src = videoUrl;
+            player.style.width = "100%"; player.style.height = "auto"; player.style.background = "#000"; player.style.borderRadius = "8px";
+            card.append(player);
+            const playbackNote = document.createElement("p"); playbackNote.className = "muted";
+            playbackNote.textContent = "Bonyeza Play kutazama video.";
+            player.addEventListener("error", () => { playbackNote.textContent = "Video haijapakiwa. Huenda seva ya video imezuia uchezaji au URL haipatikani."; });
+            card.append(playbackNote);
+          } else {
+            const note = document.createElement("p"); note.className = "muted";
+            note.textContent = "Video inahitaji URL kamili ya umma.";
+            card.append(note);
+          }
+        } else if (imageUrl.toLowerCase().startsWith("https://")) {
           const image = document.createElement("img"); image.src = imageUrl; image.alt = text(row.title || "Picha ya maudhui"); image.loading = "lazy";
           image.style.width = "100%"; image.style.height = "auto"; image.style.borderRadius = "8px"; card.append(image);
         }
