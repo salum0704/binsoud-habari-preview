@@ -44,7 +44,7 @@
   </main>
   <script type="module">
     import { createPublicJsonReader } from "./assets/public-json-preview.mjs";
-    import { categoryMatches, getCategoryText } from "./assets/category-utils.mjs";
+    import { categoryMatches, getCategoryText, isPubliclyPublished } from "./assets/category-utils.mjs";
     const reader = createPublicJsonReader({ baseUrl: new URL("./preview-data/", window.location.href).href });
     const text = (value) => String(value ?? "");
     function addImage(card, imageUrl, alt) {
@@ -156,9 +156,9 @@
       const query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("sw");
       const category = document.getElementById("categoryFilter").value;
       return rows.filter(row => {
-        const searchable = [row.title,row.headline,row.name,getCategoryText(row),row.author,row.intro,row.description,row.excerpt,row.content]
+        const searchable = [row.title,row.headline,row.name,getCategoryText(row),row.author,row.intro,row.description,row.excerpt,row.content,row.body,row.article,row.text,row.details,row.summary]
           .map(value=>text(value).toLocaleLowerCase("sw")).join(" ");
-        return (!query || searchable.includes(query)) && rowMatchesCategory(row,category,collection);
+        return isPubliclyPublished(row) && (!query || searchable.includes(query)) && rowMatchesCategory(row,category,collection);
       });
     }
     function renderAudio(rows, page, onPageChange) {
