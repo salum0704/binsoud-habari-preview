@@ -24,7 +24,7 @@
     details{margin-top:12px}details summary{cursor:pointer;color:#0757a6;font-weight:bold}
     audio{display:block;width:100%;margin-top:12px}
     .play-note{margin:8px 0 0}.sample-id{margin-bottom:0}
-    .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:18px 0}.filters input,.filters select{width:100%;min-width:0;padding:12px;border:1px solid #bdcbd9;border-radius:9px;background:#fff;font:inherit}.filters label{display:block;font-size:13px;font-weight:bold;color:#34465a}.filters label span{display:block;margin-bottom:6px}.filter-count{margin:0 0 12px;color:#65758a;font-size:13px}@media(max-width:600px){.filters{grid-template-columns:1fr}}
+    .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:18px 0}.filters input,.filters select{width:100%;min-width:0;padding:12px;border:1px solid #bdcbd9;border-radius:9px;background:#fff;font:inherit}.filters label{display:block;font-size:13px;font-weight:bold;color:#34465a}.filters label span{display:block;margin-bottom:6px}.filter-count{margin:0 0 12px;color:#65758a;font-size:13px}.pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 26px;flex-wrap:wrap}.pagination button{border:1px solid #bdcbd9;border-radius:8px;background:#fff;padding:8px 12px;cursor:pointer}.pagination button:disabled{opacity:.45;cursor:not-allowed}.pagination span{color:#65758a;font-size:13px}@media(max-width:600px){.filters{grid-template-columns:1fr}}
     footer{margin:28px 0 8px;color:#65758a;font-size:13px}
     @media(max-width:600px){.wrap{padding:12px}header{padding:18px}.card{padding:14px}}
   </style>
@@ -51,11 +51,31 @@
       image.addEventListener("error", () => image.remove(), { once: true });
       card.append(image);
     }
-    function render(target, rows, kind) {
-      rows = filterRows(rows);
-      const root = document.getElementById(target); root.replaceChildren();
+    const PAGE_SIZE = 6;
+    const currentPages = { articles: 1, videos: 1, audio: 1 };
+    function addPagination(target, total, page, onPageChange) {
+      const section = document.getElementById(target);
+      const oldNav = section.nextElementSibling;
+      if (oldNav && oldNav.classList.contains("pagination")) oldNav.remove();
+      const pages = Math.ceil(total / PAGE_SIZE);
+      if (pages <= 1) return;
+      const nav = document.createElement("nav"); nav.className = "pagination"; nav.setAttribute("aria-label", "Kurasa za " + target);
+      const info = document.createElement("span"); info.textContent = "Ukurasa " + page + " wa " + pages;
+      const previous = document.createElement("button"); previous.type = "button"; previous.textContent = "Iliyotangulia"; previous.disabled = page <= 1;
+      previous.addEventListener("click", () => onPageChange(page - 1));
+      const next = document.createElement("button"); next.type = "button"; next.textContent = "Inayofuata"; next.disabled = page >= pages;
+      next.addEventListener("click", () => onPageChange(page + 1));
+      nav.append(previous, info, next); document.getElementById(target).after(nav);
+    }
+    function render(target, rows, kind, page, onPageChange) {
+      const root = document.getElementById(target);
+      const oldNav = root.nextElementSibling;
+      if (oldNav && oldNav.classList.contains("pagination")) oldNav.remove();
+      root.replaceChildren();
+      const start = (page - 1) * PAGE_SIZE;
+      const pageRows = rows.slice(start, start + PAGE_SIZE);
       if (!rows.length) { const empty=document.createElement("p"); empty.className="empty"; empty.textContent="Hakuna "+kind.toLocaleLowerCase("sw")+" inayolingana na utafutaji huu."; root.append(empty); return; }
-      for (const row of rows) {
+      for (const row of pageRows) {
         const card = document.createElement("article"); card.className = "card";
         const label = document.createElement("p"); label.className = "kind";
         label.textContent = kind + (row.category ? " · " + text(row.category) : "");
@@ -127,6 +147,7 @@
         const id = document.createElement("p"); id.className = "muted sample-id"; id.textContent = "ID ya mfano: " + text(row.id); card.append(id);
         root.append(card);
       }
+      addPagination(target, rows.length, page, onPageChange);
     }
     function filterRows(rows) {
       const query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("sw");
@@ -137,9 +158,13 @@
         return (!query || title.includes(query)) && (!category || rowCategory === category);
       });
     }
-    function renderAudio(rows) {
-      const audioRoot = document.getElementById("audio"); audioRoot.replaceChildren();
-      const visibleRows = filterRows(rows);
+    function renderAudio(rows, page, onPageChange) {
+      const audioRoot = document.getElementById("audio");
+      const oldNav = audioRoot.nextElementSibling;
+      if (oldNav && oldNav.classList.contains("pagination")) oldNav.remove();
+      audioRoot.replaceChildren();
+      const start = (page - 1) * PAGE_SIZE;
+      const visibleRows = rows.slice(start, start + PAGE_SIZE);
       if (!visibleRows.length) {
         const empty=document.createElement("p"); empty.className="empty";
         empty.textContent="Hakuna audio inayolingana na utafutaji huu."; audioRoot.append(empty); return;
@@ -156,6 +181,7 @@
         else { const note=document.createElement("p");note.className="muted";note.textContent="Faili ya audio inahitaji URL kamili ya umma; njia ya ndani haitachezwa.";card.append(note); }
         audioRoot.append(card);
       }
+      addPagination("audio", rows.length, page, onPageChange);
     }
     try {
       const [articles,videos,audio] = await Promise.all([reader.load("articles"),reader.load("videos"),reader.load("audio")]);
@@ -163,16 +189,22 @@
       const categories = [...new Set(Object.values(datasets).flat().map(row => text(row.category).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"sw"));
       const categoryFilter = document.getElementById("categoryFilter");
       for (const category of categories) { const option=document.createElement("option"); option.value=category; option.textContent=category; categoryFilter.append(option); }
-      function refreshResults() {
-        render("articles",datasets.articles,"Habari");
-        render("videos",datasets.videos,"Video");
-        renderAudio(datasets.audio);
-        const visible = Object.values(datasets).reduce((sum,rows)=>sum+filterRows(rows).length,0);
+      function refreshResults(resetPages = false) {
+        if (resetPages) { currentPages.articles = 1; currentPages.videos = 1; currentPages.audio = 1; }
+        const filtered = {
+          articles: filterRows(datasets.articles),
+          videos: filterRows(datasets.videos),
+          audio: filterRows(datasets.audio)
+        };
+        render("articles",filtered.articles,"Habari",currentPages.articles,page=>{currentPages.articles=page;refreshResults();});
+        render("videos",filtered.videos,"Video",currentPages.videos,page=>{currentPages.videos=page;refreshResults();});
+        renderAudio(filtered.audio,currentPages.audio,page=>{currentPages.audio=page;refreshResults();});
+        const visible = Object.values(filtered).reduce((sum,rows)=>sum+rows.length,0);
         const total = Object.values(datasets).reduce((sum,rows)=>sum+rows.length,0);
         document.getElementById("filterCount").textContent = "Inaonyesha "+visible+" kati ya "+total+" rekodi.";
       }
-      document.getElementById("searchInput").addEventListener("input",refreshResults);
-      categoryFilter.addEventListener("change",refreshResults);
+      document.getElementById("searchInput").addEventListener("input",()=>refreshResults(true));
+      categoryFilter.addEventListener("change",()=>refreshResults(true));
       refreshResults();
       document.getElementById("meta").textContent =
         "JSON imetengenezwa: "+new Date(articles.generatedAt).toLocaleString("sw-TZ")+
