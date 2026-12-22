@@ -1,3 +1,12 @@
 [
-  {"id":"sample-video-no-status","title":"Video ya mfano bila status","category":"Habari","author":"Mwandishi wa Video","description":"Video inabaki public bila status.","thumbnail":"https://example.test/video.jpg","videoUrl":"https://example.test/video.mp4"}
+  {
+    "id": "video-record-sample-01",
+    "title": "WATUMISHI WA UMMA WATAKIWA KUFANYA KAZI KWA WELEDI, UWADILIFU NA NIDHAMU",
+    "category": "Kitaifa",
+    "author": "BIN SOUD",
+    "date": "11/11/2026",
+    "description": "",
+    "thumbnail": "https://i.imgur.com/LhPWoJz.jpeg",
+    "videoUrl": "https://i.imgur.com/ag06S95.mp4"
+  }
 ]
