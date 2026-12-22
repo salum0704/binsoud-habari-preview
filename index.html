@@ -24,7 +24,7 @@
     details{margin-top:12px}details summary{cursor:pointer;color:#0757a6;font-weight:bold}
     audio{display:block;width:100%;margin-top:12px}
     .play-note{margin:8px 0 0}.sample-id{margin-bottom:0}
-    .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:18px 0}.filters input,.filters select{width:100%;min-width:0;padding:12px;border:1px solid #bdcbd9;border-radius:9px;background:#fff;font:inherit}.filters label{display:block;font-size:13px;font-weight:bold;color:#34465a}.filters label span{display:block;margin-bottom:6px}.filter-count{margin:0 0 12px;color:#65758a;font-size:13px}.pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 26px;flex-wrap:wrap}.pagination button{border:1px solid #bdcbd9;border-radius:8px;background:#fff;padding:8px 12px;cursor:pointer}.pagination button:disabled{opacity:.45;cursor:not-allowed}.pagination span{color:#65758a;font-size:13px}@media(max-width:600px){.filters{grid-template-columns:1fr}}
+    .category-nav{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;margin:14px 0;scrollbar-width:thin}.category-nav a{flex:0 0 auto;display:inline-block;padding:9px 13px;border:1px solid #cbd8e5;border-radius:999px;background:#fff;color:#164b7c;font-size:13px;font-weight:700;text-decoration:none}.category-nav a[aria-current="page"]{background:#063b70;color:#fff;border-color:#063b70}.page-heading{margin:22px 0 8px;font-size:23px}.category-description{margin:0 0 12px;color:#65758a;font-size:14px}.filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1fr);gap:10px;margin:18px 0}.filters input,.filters select{width:100%;min-width:0;padding:12px;border:1px solid #bdcbd9;border-radius:9px;background:#fff;font:inherit}.filters label{display:block;font-size:13px;font-weight:bold;color:#34465a}.filters label span{display:block;margin-bottom:6px}.filter-count{margin:0 0 12px;color:#65758a;font-size:13px}.pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 26px;flex-wrap:wrap}.pagination button{border:1px solid #bdcbd9;border-radius:8px;background:#fff;padding:8px 12px;cursor:pointer}.pagination button:disabled{opacity:.45;cursor:not-allowed}.pagination span{color:#65758a;font-size:13px}@media(max-width:600px){.filters{grid-template-columns:1fr}}
     footer{margin:28px 0 8px;color:#65758a;font-size:13px}
     @media(max-width:600px){.wrap{padding:12px}header{padding:18px}.card{padding:14px}}
   </style>
@@ -32,6 +32,8 @@
 <body>
   <main class="wrap">
     <header><h1>BINSOUD HABARI</h1><p>Muonekano wa majaribio wa habari, video na audio kutoka JSON</p></header>
+    <nav class="category-nav" id="categoryNav" aria-label="Sehemu za habari"></nav>
+    <h2 class="page-heading" id="pageHeading">Habari zote</h2><p class="category-description" id="categoryDescription">Chagua sehemu ili kuona maudhui yake.</p>
     <div class="notice"><strong>UKURASA WA MAJARIBIO TU.</strong> Baadhi ya rekodi ni data halisi iliyosafishwa; ukurasa huu ni preview tofauti. Huu hauunganishwi na Firestore na hauathiri tovuti kuu.</div>
     <p id="status" role="status">Inapakia data ya mfano…</p><p class="meta" id="meta"></p>
     <div class="filters" role="search" aria-label="Tafuta na chuja maudhui"><label><span>Tafuta habari, video au audio</span><input id="searchInput" type="search" placeholder="Andika kichwa cha maudhui…" autocomplete="off"></label><label><span>Chagua kategoria</span><select id="categoryFilter"><option value="">Kategoria zote</option></select></label></div><p class="filter-count" id="filterCount" aria-live="polite"></p>
@@ -149,13 +151,13 @@
       }
       addPagination(target, rows.length, page, onPageChange);
     }
-    function filterRows(rows) {
+    function filterRows(rows, collection) {
       const query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("sw");
       const category = document.getElementById("categoryFilter").value;
       return rows.filter(row => {
-        const title = text(row.title || row.headline || row.name).toLocaleLowerCase("sw");
-        const rowCategory = text(row.category);
-        return (!query || title.includes(query)) && (!category || rowCategory === category);
+        const searchable = [row.title,row.headline,row.name,row.category,row.author,row.intro,row.description,row.excerpt,row.content]
+          .map(value=>text(value).toLocaleLowerCase("sw")).join(" ");
+        return (!query || searchable.includes(query)) && rowMatchesCategory(row,category,collection);
       });
     }
     function renderAudio(rows, page, onPageChange) {
@@ -186,19 +188,69 @@
     try {
       const [articles,videos,audio] = await Promise.all([reader.load("articles"),reader.load("videos"),reader.load("audio")]);
       const datasets = { articles: articles.rows, videos: videos.rows, audio: audio.rows };
-      const categories = [...new Set(Object.values(datasets).flat().map(row => text(row.category).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"sw"));
+      const categoryItems = [
+        {slug:"kitaifa",label:"Kitaifa",description:"Habari za kitaifa."},
+        {slug:"kimataifa",label:"Mataifa",description:"Habari kutoka mataifa mbalimbali."},
+        {slug:"dini",label:"Dini",description:"Habari na taarifa za dini."},
+        {slug:"michezo",label:"Michezo",description:"Habari za michezo."},
+        {slug:"mazingira",label:"Mazingira",description:"Habari za mazingira na uhifadhi."},
+        {slug:"burudani",label:"Burudani",description:"Habari za burudani na sanaa."},
+        {slug:"siasa",label:"Siasa",description:"Habari za siasa na uongozi."},
+        {slug:"biashara",label:"Uchumi",description:"Habari za biashara na uchumi."},
+        {slug:"makala",label:"Makala",description:"Makala na uchambuzi."},
+        {slug:"video",label:"Video",description:"Video za habari."},
+        {slug:"audio",label:"Audio",description:"Habari za kusikiliza."}
+      ];
       const categoryFilter = document.getElementById("categoryFilter");
-      for (const category of categories) { const option=document.createElement("option"); option.value=category; option.textContent=category; categoryFilter.append(option); }
+      for (const item of categoryItems) { const option=document.createElement("option"); option.value=item.slug; option.textContent=item.label; categoryFilter.append(option); }
+      const categoryNav = document.getElementById("categoryNav");
+      const homeLink = document.createElement("a"); homeLink.href="./"; homeLink.textContent="Home";
+      categoryNav.append(homeLink);
+      for (const item of categoryItems) {
+        const link=document.createElement("a"); link.href="?category="+encodeURIComponent(item.slug);
+        link.textContent=item.label; link.dataset.category=item.slug; categoryNav.append(link);
+      }
+      const requestedCategory = new URLSearchParams(window.location.search).get("category");
+      if (categoryItems.some(item=>item.slug===requestedCategory)) categoryFilter.value=requestedCategory;
+      function canonicalCategory(value) {
+        const normalized=text(value).trim().toLocaleLowerCase("sw");
+        if (["mataifa","kimataifa","international"].includes(normalized)) return "kimataifa";
+        if (["uchumi","biashara","economy","business"].includes(normalized)) return "biashara";
+        if (["national"].includes(normalized)) return "kitaifa";
+        if (["sports"].includes(normalized)) return "michezo";
+        if (["religion"].includes(normalized)) return "dini";
+        if (["environment"].includes(normalized)) return "mazingira";
+        if (["entertainment"].includes(normalized)) return "burudani";
+        return normalized;
+      }
+      function rowMatchesCategory(row, selected, collection) {
+        if (!selected) return true;
+        if (selected==="video") return collection==="videos";
+        if (selected==="audio") return collection==="audio";
+        return text(row.category).split(/[,/|]/).some(value=>canonicalCategory(value)===selected);
+      }
+      const selectedItem = categoryItems.find(item=>item.slug===categoryFilter.value);
+      if (selectedItem) {
+        document.getElementById("pageHeading").textContent=selectedItem.label;
+        document.getElementById("categoryDescription").textContent=selectedItem.description;
+      }
       function refreshResults(resetPages = false) {
         if (resetPages) { currentPages.articles = 1; currentPages.videos = 1; currentPages.audio = 1; }
         const filtered = {
-          articles: filterRows(datasets.articles),
-          videos: filterRows(datasets.videos),
-          audio: filterRows(datasets.audio)
+          articles: filterRows(datasets.articles,"articles"),
+          videos: filterRows(datasets.videos,"videos"),
+          audio: filterRows(datasets.audio,"audio")
         };
         render("articles",filtered.articles,"Habari",currentPages.articles,page=>{currentPages.articles=page;refreshResults();});
         render("videos",filtered.videos,"Video",currentPages.videos,page=>{currentPages.videos=page;refreshResults();});
         renderAudio(filtered.audio,currentPages.audio,page=>{currentPages.audio=page;refreshResults();});
+        const activeItem = categoryItems.find(item=>item.slug===categoryFilter.value);
+        document.getElementById("pageHeading").textContent=activeItem ? activeItem.label : "Habari zote";
+        document.getElementById("categoryDescription").textContent=activeItem ? activeItem.description : "Habari, video na audio kutoka sehemu zote.";
+        categoryNav.querySelectorAll("a[data-category]").forEach(link=>{
+          if(activeItem && link.dataset.category===activeItem.slug) link.setAttribute("aria-current","page");
+          else link.removeAttribute("aria-current");
+        });
         const visible = Object.values(filtered).reduce((sum,rows)=>sum+rows.length,0);
         const total = Object.values(datasets).reduce((sum,rows)=>sum+rows.length,0);
         document.getElementById("filterCount").textContent = "Inaonyesha "+visible+" kati ya "+total+" rekodi.";
