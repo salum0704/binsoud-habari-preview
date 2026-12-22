@@ -17,7 +17,7 @@ export function createPublicJsonReader({
     return response.json();
   }
   async function load(collectionName) {
-    if (!["articles", "videos"].includes(collectionName)) throw new Error("Aina ya data haikubaliki.");
+    if (!["articles", "videos", "audio"].includes(collectionName)) throw new Error("Aina ya data haikubaliki.");
     if (pending.has(collectionName)) return pending.get(collectionName);
     const task = (async () => {
       try {
