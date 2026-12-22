@@ -1,0 +1,9 @@
+import {createPublicJsonReader} from "./public-json-preview.mjs";
+import {categoryMatches,isPubliclyPublished,getCategoryText} from "./category-utils.mjs";
+const reader=createPublicJsonReader({baseUrl:new URL("../preview-data/",import.meta.url).href});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const title=r=>r.title||"Bila kichwa";
+function card(r){const a=document.createElement("a");a.className="home-card";a.href="habari-preview.html?id="+encodeURIComponent(r.id);if(r.image||r.thumbnail){const im=document.createElement("img");im.loading="lazy";im.src=r.image||r.thumbnail;im.alt="";a.append(im);}const h=document.createElement("h3");h.textContent=title(r);const p=document.createElement("p");p.textContent=[getCategoryText(r),r.date].filter(Boolean).join(" · ");a.append(h,p);return a;}
+async function init(){try{const [a,v,u]=await Promise.all([reader.load("articles"),reader.load("videos"),reader.load("audio")]);const rows=a.rows.filter(isPubliclyPublished).sort((x,y)=>String(y.date||"").localeCompare(String(x.date||"")));$("status").textContent=rows.length+" habari zimepatikana";if(rows[0]){$("hero").append(card(rows[0]));$("hero").firstElementChild.classList.add("hero-card");}for(const r of rows.slice(1,5))$("side").append(card(r));for(const r of rows.slice(5,14))$("latest").append(card(r));for(const r of v.rows.slice(0,3))$("videos").append(card(r));for(const r of u.rows.slice(0,3))$("audio").append(card(r));if(!rows.length)$("hero").textContent="Hakuna habari zilizowekwa kwa sasa.";}catch(e){$("status").textContent="Imeshindikana kupakia data: "+e.message;}}
+init();
