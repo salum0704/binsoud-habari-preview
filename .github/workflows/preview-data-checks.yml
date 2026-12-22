@@ -24,5 +24,7 @@ jobs:
         run: node scripts/validate-preview-data.mjs
       - name: Test category matching parity
         run: node --test scripts/category-utils.test.mjs
+      - name: Report public content by category
+        run: node scripts/report-category-coverage.mjs
       - name: Check preview module syntax
         run: node --check assets/public-json-preview.mjs && node --check assets/category-utils.mjs
