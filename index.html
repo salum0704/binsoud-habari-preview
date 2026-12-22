@@ -20,8 +20,8 @@
 </head>
 <body>
   <main class="wrap">
-    <header><h1>BINSOUD HABARI</h1><p>Muonekano wa majaribio ya kusoma habari kutoka JSON</p></header>
-    <div class="notice"><strong>UKURASA WA MAJARIBIO TU.</strong> Maudhui ni data ya mfano, si habari halisi. Huu hauunganishwi na Firestore na hauathiri tovuti kuu.</div>
+    <header><h1>BINSOUD HABARI</h1><p>Muonekano wa majaribio wa habari, video na audio kutoka JSON</p></header>
+    <div class="notice"><strong>UKURASA WA MAJARIBIO TU.</strong> Baadhi ya rekodi ni data halisi iliyosafishwa; ukurasa huu ni preview tofauti. Huu hauunganishwi na Firestore na hauathiri tovuti kuu.</div>
     <p id="status" role="status">Inapakia data ya mfano…</p><p class="meta" id="meta"></p>
     <h2>Habari na makala</h2><section class="grid" id="articles"></section>
     <h2>Video</h2><section class="grid" id="videos"></section>
@@ -38,13 +38,20 @@
         const card = document.createElement("article");
         const label = document.createElement("p"); label.className = "kind";
         label.textContent = kind + (row.category ? " · " + text(row.category) : "");
+        const imageUrl = typeof row.image === "string" ? row.image : (typeof row.imageUrl === "string" ? row.imageUrl : (typeof row.thumbnail === "string" ? row.thumbnail : ""));
+        if (imageUrl.startsWith("https://")) {
+          const image = document.createElement("img"); image.src = imageUrl; image.alt = text(row.title || "Picha ya maudhui"); image.loading = "lazy";
+          image.style.width = "100%"; image.style.height = "auto"; image.style.borderRadius = "8px"; card.append(image);
+        }
         const title = document.createElement("h3");
         title.textContent = text(row.title || row.headline || row.name || "Bila kichwa");
         const summary = document.createElement("p");
         summary.textContent = text(row.intro || row.description || row.excerpt || row.content || "Hakuna maelezo.");
+        const byline = document.createElement("p"); byline.className = "muted";
+        byline.textContent = [row.author, row.date].filter(Boolean).map(text).join(" · ");
         const id = document.createElement("p"); id.className = "muted";
         id.textContent = "ID ya mfano: " + text(row.id);
-        card.append(label,title,summary,id); root.append(card);
+        card.append(label,title,summary); if (byline.textContent) card.append(byline); card.append(id); root.append(card);
       }
     }
     try {
