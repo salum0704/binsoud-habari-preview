@@ -44,6 +44,7 @@
   </main>
   <script type="module">
     import { createPublicJsonReader } from "./assets/public-json-preview.mjs";
+    import { categoryMatches, getCategoryText } from "./assets/category-utils.mjs";
     const reader = createPublicJsonReader({ baseUrl: new URL("./preview-data/", window.location.href).href });
     const text = (value) => String(value ?? "");
     function addImage(card, imageUrl, alt) {
@@ -155,7 +156,7 @@
       const query = document.getElementById("searchInput").value.trim().toLocaleLowerCase("sw");
       const category = document.getElementById("categoryFilter").value;
       return rows.filter(row => {
-        const searchable = [row.title,row.headline,row.name,row.category,row.author,row.intro,row.description,row.excerpt,row.content]
+        const searchable = [row.title,row.headline,row.name,getCategoryText(row),row.author,row.intro,row.description,row.excerpt,row.content]
           .map(value=>text(value).toLocaleLowerCase("sw")).join(" ");
         return (!query || searchable.includes(query)) && rowMatchesCategory(row,category,collection);
       });
@@ -212,23 +213,7 @@
       }
       const requestedCategory = new URLSearchParams(window.location.search).get("category");
       if (categoryItems.some(item=>item.slug===requestedCategory)) categoryFilter.value=requestedCategory;
-      function canonicalCategory(value) {
-        const normalized=text(value).trim().toLocaleLowerCase("sw");
-        if (["mataifa","kimataifa","international"].includes(normalized)) return "kimataifa";
-        if (["uchumi","biashara","economy","business"].includes(normalized)) return "biashara";
-        if (["national"].includes(normalized)) return "kitaifa";
-        if (["sports"].includes(normalized)) return "michezo";
-        if (["religion"].includes(normalized)) return "dini";
-        if (["environment"].includes(normalized)) return "mazingira";
-        if (["entertainment"].includes(normalized)) return "burudani";
-        return normalized;
-      }
-      function rowMatchesCategory(row, selected, collection) {
-        if (!selected) return true;
-        if (selected==="video") return collection==="videos";
-        if (selected==="audio") return collection==="audio";
-        return text(row.category).split(/[,/|]/).some(value=>canonicalCategory(value)===selected);
-      }
+      const rowMatchesCategory = categoryMatches;
       const selectedItem = categoryItems.find(item=>item.slug===categoryFilter.value);
       if (selectedItem) {
         document.getElementById("pageHeading").textContent=selectedItem.label;
