@@ -20,7 +20,7 @@
     .card h3{font-size:17px;line-height:1.4;margin:0 0 10px;overflow-wrap:anywhere}
     .card p{line-height:1.55}.card-image,.video-player{display:block;width:100%;height:auto;max-height:360px;object-fit:cover;border-radius:9px;background:#101820;margin:0 0 14px}
     .summary{margin:0 0 10px}.byline{margin:12px 0 0}.empty{background:#fff;padding:14px;border:1px dashed #c5d1df;border-radius:10px;color:#65758a}
-    .article-body{white-space:pre-wrap;line-height:1.7;margin-top:12px}
+    .article-body{line-height:1.8;margin-top:12px}.article-body p{margin:0 0 14px}.article-body p:last-child{margin-bottom:0}
     details{margin-top:12px}details summary{cursor:pointer;color:#0757a6;font-weight:bold}
     audio{display:block;width:100%;margin-top:12px}
     .play-note{margin:8px 0 0}.sample-id{margin-bottom:0}
@@ -78,11 +78,13 @@
         card.append(title,summary);
         if (kind === "Habari" && typeof row.content === "string" && row.content.trim()) {
           const more = document.createElement("details"); const toggle = document.createElement("summary"); toggle.textContent = "Soma habari nzima";
-          const body = document.createElement("p"); body.className = "article-body"; body.textContent = row.content;
+          const body = document.createElement("div"); body.className = "article-body";
+          const paragraphs = row.content.trim().split(/\\n\\s*\\n/).map(part => part.trim()).filter(Boolean);
+          for (const paragraph of paragraphs) { const p = document.createElement("p"); p.textContent = paragraph; body.append(p); }
           more.append(toggle,body); card.append(more);
         }
         const byline = document.createElement("p"); byline.className = "muted byline";
-        byline.textContent = [row.author,row.date].filter(Boolean).map(text).join(" · ");
+        byline.textContent = [row.author,row.date,row.time,row.readTime].filter(Boolean).map(text).join(" · ");
         if (byline.textContent) card.append(byline);
         const id = document.createElement("p"); id.className = "muted sample-id"; id.textContent = "ID ya mfano: " + text(row.id); card.append(id);
         root.append(card);
