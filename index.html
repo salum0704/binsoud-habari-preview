@@ -25,6 +25,7 @@
     <p id="status" role="status">Inapakia data ya mfano…</p><p class="meta" id="meta"></p>
     <h2>Habari na makala</h2><section class="grid" id="articles"></section>
     <h2>Video</h2><section class="grid" id="videos"></section>
+    <h2>Audio</h2><section class="grid" id="audio"></section>
     <footer>Preview tofauti ya Binsoud Habari — data ya mfano pekee.</footer>
   </main>
   <script type="module">
@@ -47,11 +48,25 @@
       }
     }
     try {
-      const [articles,videos] = await Promise.all([reader.load("articles"),reader.load("videos")]);
+      const [articles,videos,audio] = await Promise.all([reader.load("articles"),reader.load("videos"),reader.load("audio")]);
       render("articles",articles.rows,"Habari"); render("videos",videos.rows,"Video");
+      const audioRoot = document.getElementById("audio"); audioRoot.replaceChildren();
+      for (const row of audio.rows) {
+        const card = document.createElement("article");
+        const label = document.createElement("p"); label.className = "kind"; label.textContent = "Audio" + (row.category ? " · " + text(row.category) : "");
+        const title = document.createElement("h3"); title.textContent = text(row.title || "Audio bila kichwa");
+        const author = document.createElement("p"); author.className = "muted"; author.textContent = text(row.author || "");
+        const player = document.createElement("audio"); player.controls = true; player.preload = "none";
+        const source = typeof row.audioUrl === "string" ? row.audioUrl : "";
+        if (/^https:\\/\\//i.test(source)) { player.src = source; }
+        else { const note = document.createElement("p"); note.className = "muted"; note.textContent = "Faili ya audio inahitaji URL kamili ya umma; njia ya ndani haitachezwa."; card.append(note); }
+        card.append(label,title,author);
+        if (player.src) card.append(player);
+        audioRoot.append(card);
+      }
       document.getElementById("meta").textContent =
         "JSON imetengenezwa: "+new Date(articles.generatedAt).toLocaleString("sw-TZ")+
-        " · Habari: "+articles.rows.length+" · Video: "+videos.rows.length;
+        " · Habari: "+articles.rows.length+" · Video: "+videos.rows.length+" · Audio: "+audio.rows.length;
       document.getElementById("status").textContent="Mafaili ya JSON yamesomwa na kuthibitishwa.";
     } catch(error) { document.getElementById("status").textContent="Jaribio limesimama: "+text(error.message); }
   </script>
