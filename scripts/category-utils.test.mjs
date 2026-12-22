@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { categoryMatches, getCategoryText, getCategoryValues } from "../assets/category-utils.mjs";
+import { categoryMatches, getCategoryText, getCategoryValues, isPubliclyPublished } from "../assets/category-utils.mjs";
 
 test("reads the category field aliases used by the main site", () => {
   assert.deepEqual(getCategoryValues({ category_name: "Kitaifa" }), ["Kitaifa"]);
@@ -43,4 +43,12 @@ test("Video and Audio filters select their own media collections", () => {
 test("does not confuse categories with substrings", () => {
   assert.equal(categoryMatches({ category: "Siasa za kitaifa" }, "kitaifa", "articles"), true);
   assert.equal(categoryMatches({ category: "Biashara" }, "siasa", "articles"), false);
+});
+
+test("hides only records explicitly marked unpublished, matching the main site", () => {
+  assert.equal(isPubliclyPublished({}), true);
+  assert.equal(isPubliclyPublished({ status: "published" }), true);
+  assert.equal(isPubliclyPublished({ isPublished: false }), false);
+  assert.equal(isPubliclyPublished({ published: false }), false);
+  assert.equal(isPubliclyPublished({ isPublished: true, published: true }), true);
 });
